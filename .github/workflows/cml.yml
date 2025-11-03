@@ -1,0 +1,51 @@
+name: CML-Pipeline
+
+on: [push]
+permissions: write-all
+
+jobs:
+  train-and-report:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Create models directory
+        run: mkdir -p models
+      
+      - name: Train model
+        run: |
+          python src/train.py
+      
+      - name: Create CML report
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm install -g @dvcorg/cml
+          
+          echo "## 📊 Model Metrics" > final_report.md
+          echo "" >> final_report.md
+          
+          # Extract key metrics from metrics.json
+          echo "### Overall Results" >> final_report.md
+          echo "" >> final_report.md
+          echo '```json' >> final_report.md
+          cat metrics.json >> final_report.md
+          echo '```' >> final_report.md
+          echo "" >> final_report.md
+          
+          # Append the generated report
+          cat report.md >> final_report.md
+          
+          cml comment create final_report.md
