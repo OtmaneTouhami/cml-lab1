@@ -25,6 +25,20 @@ jobs:
         run: |
           python src/train.py
       
+      - name: Upload models as artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: trained-models
+          path: models/
+          retention-days: 90
+      
+      - name: Upload metrics as artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: metrics
+          path: metrics/
+          retention-days: 90
+      
       - name: Create CML report
         env:
           REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -33,16 +47,3 @@ jobs:
           
           # Use the generated report directly (no watermark)
           cml comment create report.md --watermark-title=""
-      
-      - name: Commit models and metrics
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add models/ metrics/
-          git diff --staged --quiet || git commit -m "Update models and metrics [skip ci]"
-      
-      - name: Push changes
-        uses: ad-m/github-push-action@master
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          branch: ${{ github.ref }}
