@@ -51,8 +51,8 @@ def preprocess_data(X, y):
     X_test_scaled = scaler.transform(X_test)
 
     # Save scaler
-    os.makedirs("model", exist_ok=True)
-    joblib.dump(scaler, "model/scaler.pkl")
+    os.makedirs("models", exist_ok=True)
+    joblib.dump(scaler, "models/scaler.pkl")
 
     return X_train_scaled, X_test_scaled, y_train, y_test
 
@@ -68,7 +68,7 @@ def train_model(X_train, y_train):
     model.fit(X_train, y_train)
 
     # Save model
-    joblib.dump(model, "model/classifier.pkl")
+    joblib.dump(model, "models/classifier.pkl")
     print("Model trained and saved")
 
     return model
@@ -112,10 +112,11 @@ def save_metrics(metrics):
     """Save metrics to JSON file"""
     print("\nSaving metrics...")
 
-    with open("metrics.json", "w") as f:
+    os.makedirs("metrics", exist_ok=True)
+    with open("metrics/metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)
 
-    print("Metrics saved to metrics.json")
+    print("Metrics saved to metrics/metrics.json")
 
 
 def generate_report(metrics):
@@ -131,11 +132,12 @@ def generate_report(metrics):
     report.append(f"- **F1-Score**: {metrics['f1_score']:.4f}\n")
 
     report.append("## 🔢 Confusion Matrix\n")
-    report.append("```")
+    report.append("| | Predicted 0 | Predicted 1 | Predicted 2 |")
+    report.append("|---------|-------------|-------------|-------------|")
     cm = np.array(metrics["confusion_matrix"])
-    for row in cm:
-        report.append(str(row))
-    report.append("```\n")
+    for i, row in enumerate(cm):
+        report.append(f"| **Actual {i}** | {row[0]} | {row[1]} | {row[2]} |")
+    report.append("")
 
     report.append("## 📈 Per-Class Metrics\n")
     report.append("| Class | Precision | Recall | F1-Score | Support |")
@@ -151,8 +153,22 @@ def generate_report(metrics):
                 f"{int(cls['support'])} |"
             )
 
-    report.append("\n---")
-    report.append("*Generated automatically by CML Pipeline*")
+    # Add summary rows
+    if "macro avg" in class_report:
+        macro = class_report["macro avg"]
+        report.append(
+            f"| **Macro Avg** | {macro['precision']:.4f} | "
+            f"{macro['recall']:.4f} | {macro['f1-score']:.4f} | "
+            f"{int(macro['support'])} |"
+        )
+
+    if "weighted avg" in class_report:
+        weighted = class_report["weighted avg"]
+        report.append(
+            f"| **Weighted Avg** | {weighted['precision']:.4f} | "
+            f"{weighted['recall']:.4f} | {weighted['f1-score']:.4f} | "
+            f"{int(weighted['support'])} |"
+        )
 
     report_content = "\n".join(report)
 

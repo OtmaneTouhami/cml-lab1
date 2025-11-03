@@ -21,12 +21,22 @@ jobs:
           pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Create models directory
-        run: mkdir -p models
-      
       - name: Train model
         run: |
           python src/train.py
+      
+      - name: Commit models and metrics
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add models/ metrics/
+          git diff --staged --quiet || git commit -m "Update models and metrics [skip ci]"
+      
+      - name: Push changes
+        uses: ad-m/github-push-action@master
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          branch: ${{ github.ref }}
       
       - name: Create CML report
         env:
@@ -34,18 +44,5 @@ jobs:
         run: |
           npm install -g @dvcorg/cml
           
-          echo "## 📊 Model Metrics" > final_report.md
-          echo "" >> final_report.md
-          
-          # Extract key metrics from metrics.json
-          echo "### Overall Results" >> final_report.md
-          echo "" >> final_report.md
-          echo '```json' >> final_report.md
-          cat metrics.json >> final_report.md
-          echo '```' >> final_report.md
-          echo "" >> final_report.md
-          
-          # Append the generated report
-          cat report.md >> final_report.md
-          
-          cml comment create final_report.md
+          # Use the generated report directly (no watermark)
+          cml comment create report.md --watermark-title=""
